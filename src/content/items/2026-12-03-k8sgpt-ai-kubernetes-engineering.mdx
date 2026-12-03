@@ -1,0 +1,107 @@
+---
+title: "K8sGPT: تبدیل خطاهای مبهم Kubernetes به تشخیص‌ قابل‌فهم با کمک AI"
+date: 2026-12-03
+source: "پروژه متن‌باز K8sGPT (با تحلیل تکمیلی KodeKloud)"
+url: "https://github.com/k8sgpt-ai/k8sgpt"
+category: "concepts-techniques"
+kind: "tool"
+verified: true
+tags: ["kubernetes", "devops", "sre", "mcp", "llm-ops", "observability"]
+summary: >
+  K8sGPT یک ابزار متن‌باز (مجوز Apache 2.0) است که خوشه‌ی Kubernetes را
+  اسکن می‌کند، مشکلات را با «تحلیل‌گرهای» از پیش‌نوشته‌شده (مثل تحلیل‌گر
+  Pod، PVC، Ingress، HPA و…) شناسایی می‌کند، و سپس فقط خلاصه‌ی مرتبط
+  وضعیت را — نه کل داده‌ی خوشه — برای توضیح به زبان ساده به یک مدل زبانی
+  (OpenAI، Azure، Bedrock، Gemini، یا یک مدل محلی) می‌فرستد. این یادداشت
+  هم ویژگی‌های فنی رسمی ابزار (از README گیت‌هاب) و هم دیدگاه آموزشی
+  KodeKloud درباره‌ی جایگاه چنین ابزارهایی در آینده‌ی مهندسی DevOps را
+  پوشش می‌دهد — با جداسازی روشن میان این دو.
+---
+
+import KeyFacts from '../../components/content/KeyFacts.astro';
+import ProcessSteps from '../../components/content/ProcessSteps.astro';
+import ComparisonTable from '../../components/content/ComparisonTable.astro';
+import Callout from '../../components/content/Callout.astro';
+
+## این موضوع چیست و چه مشکلی را حل می‌کند؟
+
+وقتی یک Pod در Kubernetes در وضعیت `CrashLoopBackOff` گیر می‌کند یا یک
+Deployment بالا نمی‌آید، خروجی `kubectl describe` معمولاً پر از جزئیات فنی
+فشرده است که فهمیدنش به تجربه‌ی SRE نیاز دارد. K8sGPT برای حل همین مسئله
+ساخته شده: طبق توضیح رسمی پروژه، این ابزار «خوشه‌ی Kubernetes شما را اسکن،
+مشکلات را تشخیص و دسته‌بندی می‌کند — به زبان ساده». ایده‌ی اصلی این است که
+تجربه‌ی SRE را در قالب «تحلیل‌گرهای» از پیش‌نوشته‌شده کدنویسی کنند، و فقط
+خروجی مرتبط همان تحلیل‌گرها (نه کل وضعیت خوشه) را برای توضیح‌دادن به زبان
+انسانی به یک مدل زبانی بدهند.
+
+<KeyFacts
+  facts={[
+    { label: "نوع پروژه", value: "متن‌باز، مجوز Apache License 2.0" },
+    { label: "زبان ساخت", value: "Go" },
+    { label: "تحلیل‌گرهای پیش‌فرض فعال", value: "۱۴ مورد (Pod، PVC، ReplicaSet، Service، Event، Ingress، StatefulSet، Deployment، Job، CronJob، Node، Webhookها، ConfigMap)" },
+    { label: "تحلیل‌گرهای اختیاری", value: "۲۱ مورد بیشتر (HPA، PDB، NetworkPolicy، Gateway API، امنیت، Karpenter و…)" },
+    { label: "پشتیبان‌های LLM", value: "OpenAI، Azure OpenAI، Cohere، Amazon Bedrock/SageMaker، Google Gemini/Vertex AI، Hugging Face، IBM watsonx، Ollama، LocalAI، LiteLLM و بیشتر" },
+    { label: "رابط MCP", value: "`k8sgpt serve --mcp` — سازگار با Claude Desktop و دیگر کلاینت‌های MCP، با ۱۲ ابزار و ۳ Resource" },
+  ]}
+/>
+
+## چگونه کار می‌کند
+
+<ProcessSteps
+  title="جریان کار K8sGPT"
+  steps={[
+    { title: "اسکن با تحلیل‌گرها", body: "هر تحلیل‌گر (Analyzer) بخش مشخصی از اشیاء خوشه را بررسی می‌کند و فقط اطلاعات مرتبط را استخراج می‌کند. کاربر می‌تواند با --filter روی یک نوع خاص (مثلاً Service) یا با --namespace روی یک فضای نام خاص محدود کند." },
+    { title: "توضیح با LLM (اختیاری، با پرچم --explain)", body: "فقط وقتی پرچم --explain داده شود، خلاصه‌ی استخراج‌شده برای توضیح به زبان ساده به Backend انتخابی فرستاده می‌شود؛ با --with-doc لینک مستندات رسمی Kubernetes هم به توضیح اضافه می‌شود." },
+    { title: "ناشناس‌سازی پیش از ارسال (--anonymize)", body: "نام‌های حساس اشیاء Kubernetes (برای تحلیل‌گرهایی مثل StatefulSet، Service، Deployment، Ingress، HPA و…) پیش از ارسال به backend با یک کلید تصادفی جایگزین و در خروجی نهایی به نام واقعی بازگردانده می‌شوند. طبق README، این پوشش فعلاً شامل پیام‌های Event نمی‌شود — یعنی نام‌های حساس ممکن است در متن یک Event باقی بمانند؛ رفع این مورد در یک Issue باز رهگیری می‌شود." },
+    { title: "اجرای مداوم با حالت Operator", body: "یک پروژه‌ی جدا (k8sgpt-operator) امکان اجرای مداوم K8sGPT درون خوشه، در کنار Prometheus و Alertmanager، را فراهم می‌کند — به‌جای اجرای دستی CLI." },
+    { title: "تحلیل‌گر سفارشی", body: "کاربران می‌توانند تحلیل‌گر اختصاصی خودشان را به هر زبانی که از Schema مشخص‌شده (پروتوباف) پیروی کند بنویسند و با k8sgpt analyze --custom-analysis فعال کنند." },
+  ]}
+/>
+
+<Callout type="fact" title="واقعیت تأییدشده (از README رسمی پروژه)">
+  تنظیمات K8sGPT — از جمله کلید API بک‌اند انتخابی — در یک فایل پیکربندی
+  محلی (`k8sgpt.yaml`) به‌صورت متن ساده (نه رمزنگاری‌شده) ذخیره می‌شود؛
+  این نکته مستقیماً در README ذکر شده است. README همچنین توصیه می‌کند در
+  محیط‌های تولیدی حساس از یک مدل محلی (مثل از طریق Ollama یا LocalAI)
+  استفاده شود تا داده‌ی خوشه هرگز از شبکه‌ی داخلی خارج نشود.
+</Callout>
+
+<ComparisonTable
+  caption="نمونه دستورهای رایج K8sGPT (طبق README رسمی)"
+  headers={["هدف", "دستور"]}
+  rows={[
+    ["شروع سریع", "k8sgpt auth add  →  k8sgpt analyze --explain"],
+    ["افزودن لینک مستندات به توضیح", "k8sgpt analyze --explain --with-doc"],
+    ["محدودکردن به یک نوع و Namespace", "k8sgpt analyze --explain --filter=Pod --namespace=default"],
+    ["ناشناس‌سازی خروجی قبل از ارسال", "k8sgpt analyze --explain --filter=Service --anonymize"],
+    ["اجرا به‌صورت سرویس (gRPC/MCP)", "k8sgpt serve --mcp --mcp-http --mcp-port 8089"],
+  ]}
+/>
+
+## دیدگاه آموزشی KodeKloud: جایگاه ابزارهایی مثل K8sGPT در آینده‌ی DevOps
+
+<Callout type="analysis" title="تحلیل/نظر KodeKloud — نه واقعیت تأییدشده">
+  دوره‌ی آموزشی KodeKloud با عنوان «Introduction to K8sGPT and AI-Driven
+  Kubernetes Engineering» (نوشته‌ی مدرس Michael Forrester) این‌طور استدلال
+  می‌کند که نقش مهندسان Kubernetes طی سه تا پنج سال آینده به‌سمت «هدایت
+  راهبردی عامل‌های AI» تغییر می‌کند، نه حذف‌شدن. طبق این دوره، مهارت‌هایی
+  مثل پایتون/Go/Bash برای موارد لبه (Edge Case)، مهندسی داده و Observability،
+  طراحی سیستم، و آگاهی از حاکمیت/اخلاق AI در کنار مهارت‌های سنتی Kubernetes
+  اهمیت بیشتری پیدا می‌کنند. این بخش‌ها — از جمله یک سناریوی فرضی با ۱۲
+  عامل همکار برای استقرار خودکار یک برنامه‌ی سه‌لایه تا سال ۲۰۲۷ — پیش‌بینی
+  و تحلیل شخصی مدرس دوره است، نه ادعای مستندشده درباره‌ی قابلیت فعلی
+  K8sGPT یا هر ابزار مشابه؛ مهم‌ترین توصیه‌ی عملی این دوره این است که
+  خروجی هر عامل AI همیشه پیش از اعمال، توسط انسان راستی‌آزمایی شود تا از
+  بدپیکربندی یا شکاف امنیتی جلوگیری شود.
+</Callout>
+
+## چه زمانی/برای چه کسی کاربرد دارد؟
+
+K8sGPT برای تیم‌های SRE/پلتفرمی که می‌خواهند زمان تشخیص مشکلات روزمره‌ی
+خوشه (Pod‌های گیرکرده، Ingressهای بد‌پیکربندی، مشکلات منابع) را کوتاه کنند
+و در عین حال داده‌ی حساس را کنترل‌شده نگه دارند (با انتخاب مدل محلی و
+ناشناس‌سازی) مناسب است. برای سازمان‌هایی که از قبل روی Prometheus/Alertmanager
+سرمایه‌گذاری کرده‌اند، حالت Operator امکان افزودن یک لایه‌ی تشخیص زبان‌طبیعی
+بدون تغییر گردش‌کار موجود را می‌دهد. نسخه‌ی MCP آن هم به‌طور خاص برای
+کسانی که می‌خواهند K8sGPT را مستقیماً از داخل Claude Desktop یا کلاینت‌های
+مشابه MCP فراخوانی کنند کاربرد دارد.
