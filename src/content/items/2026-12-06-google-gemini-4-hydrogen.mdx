@@ -1,0 +1,110 @@
+---
+title: "Gemini 4 Hydrogen: جایگزین سریع و ارزان Google برای لایه Flash با چهار سطح تفکر"
+date: 2026-12-06
+originalDate: 2026-11-12
+source: "Google (بلاگ رسمی؛ پوشش خبری 9to5Google)"
+url: "https://blog.google/innovation-and-ai/models-and-research/gemini-models/introducing-gemini-4-hydrogen/"
+category: "ai-models-research"
+kind: "tool"
+verified: true
+tags: ["google", "gemini-4", "gemini-4-hydrogen", "llm", "benchmark", "agentic-coding", "pricing"]
+summary: >
+  گوگل در ۱۲ نوامبر ۲۰۲۶، چند روز پس از دسترس‌پذیر شدن Gemini 4 Carbon،
+  Gemini 4 Hydrogen را به‌عنوان جانشین سریع و کم‌هزینه‌ی رده Flash معرفی کرد
+  (این‌بار بدون برند «Flash»). با پنجره زمینه یک‌میلیون توکنی، چهار سطح
+  تفکر (Low/Medium/High و Extra یا xhigh)، و طبق ادعای گوگل تا ۲.۵ برابر
+  سریع‌تر و با امتیاز Terminal-Bench سه‌برابری نسبت به Gemini 3.8 Flash،
+  این مدل اکنون پیش‌فرض Google Search AI Mode و گزینه «کمک روزمره» در اپ
+  Gemini است. قیمت API آن ۱.۵ دلار به ازای هر میلیون توکن ورودی و ۷.۵ دلار
+  برای خروجی است.
+---
+
+import KeyFacts from '../../components/content/KeyFacts.astro';
+import StatBars from '../../components/content/StatBars.astro';
+import ComparisonTable from '../../components/content/ComparisonTable.astro';
+import Callout from '../../components/content/Callout.astro';
+
+## این موضوع چیست و چرا الان مطرح شده؟
+
+در ۱۲ نوامبر ۲۰۲۶، چند روز پس از در دسترس قرار گرفتن گسترده‌ی Gemini 4
+Carbon (مدل پیشرفته خانواده Gemini 4)، گوگل مدل سوم این نسل را معرفی کرد:
+Gemini 4 Hydrogen. نکته‌ی قابل‌توجه در نام‌گذاری این است که گوگل این‌بار
+برند آشنای «Flash» را کنار گذاشت — Hydrogen عملاً در جایگاه رده‌ی سریع و
+کم‌هزینه‌ی خانواده‌ی Gemini قرار می‌گیرد (جانشین Gemini 3.8 Flash) اما با
+یک تغییر برندینگ. این مدل برای کارهای روزمره، کدنویسی و وظایف Agentic با
+سرعت بالا ساخته شده و اکنون در چند سطح مختلف در دسترس است: اپ Gemini (برای
+کاربران رایگان از طریق حالت Auto)، Google Search AI Mode (به‌عنوان مدل
+پیش‌فرض)، Google Antigravity (برای مشترکان Pro/Ultra)، و Gemini API.
+
+<KeyFacts
+  facts={[
+    { label: "تاریخ معرفی", value: "۱۲ نوامبر ۲۰۲۶" },
+    { label: "پنجره زمینه", value: "۱ میلیون توکن ورودی/خروجی" },
+    { label: "سطوح تفکر", value: "Low، Medium، High (پیش‌فرض)، Extra/xhigh" },
+    { label: "قیمت API", value: "۱.۵۰ دلار/میلیون توکن ورودی، ۷.۵۰ دلار/میلیون توکن خروجی" },
+    { label: "جایگزین چه مدلی", value: "Gemini 3.8 Flash (بدون ادامه برند Flash)" },
+    { label: "جایگاه در اپ Gemini", value: "گزینه «کمک روزمره» (Everyday help)" },
+  ]}
+/>
+
+## چه مشکلی را حل می‌کند و چگونه کار می‌کند؟
+
+خانواده Gemini 4 اکنون چند رده دارد: Carbon برای کارهای پیچیده و تحقیق
+بلندمدت، Argon برای کد و تحلیل، و Hydrogen برای حجم بالای درخواست‌های
+روزمره با هزینه و تأخیر پایین. ایده‌ی اصلی Hydrogen این است که بسیاری از
+وظایف Agentic (جست‌وجوی وب، خلاصه‌سازی، کدنویسی‌های کوچک) نیازی به قوی‌ترین
+و گران‌ترین مدل ندارند؛ چیزی که لازم است، سرعت بالا، هزینه پایین، و کیفیتی
+نزدیک به رده‌های بالاتر است. گوگل برای این منظور «سطوح تفکر» قابل تنظیم
+اضافه کرده: کاربر یا توسعه‌دهنده می‌تواند بین Low تا Extra/xhigh انتخاب کند
+تا تعادل بین سرعت و دقت را خودش تنظیم کند — در بالاترین سطح (xhigh)، امتیاز
+Hydrogen در شاخص هوش Artificial Analysis به ۵۴ می‌رسد (در برابر ۵۱ در حالت
+پیش‌فرض High).
+
+<StatBars
+  metric="Terminal-Bench 4.1 (درصد موفقیت در وظایف ترمینالی Agentic)"
+  unit="٪"
+  series={[
+    { label: "Gemini 4 Hydrogen", value: 57, highlight: true },
+    { label: "Gemini 3.8 Flash (نسخه قبلی)", value: 18.2 },
+  ]}
+  note="بیش از سه برابر بهبود نسبت به نسخه قبلی رده Flash؛ داده‌ها از ادعای گوگل، به نقل از پوشش خبری 9to5Google."
+/>
+
+<ComparisonTable
+  caption="جایگاه Hydrogen در میان مدل‌های Gemini (بر اساس معرفی در اپ Gemini)"
+  headers={["مدل", "جایگاه در Picker اپ Gemini", "کاربرد اصلی"]}
+  rows={[
+    ["Gemini 4 Carbon", "پیچیده‌ترین کارها", "تحقیق عمیق، وظایف بلندمدت Agent"],
+    ["Gemini 4 Argon", "کد و تحلیل", "کدنویسی و تحلیل تخصصی"],
+    ["Gemini 4 Hydrogen", "کمک روزمره", "وظایف پرتکرار، سریع و کم‌هزینه"],
+    ["Gemini 3.1 Pro", "تحقیق تفصیلی", "کاربران AI Pro"],
+    ["Gemini 3.5 Flash-Lite", "پاسخ سریع", "پاسخ‌های کوتاه و فوری"],
+  ]}
+/>
+
+<Callout type="fact" title="سایر معیارهای عملکرد ذکرشده توسط گوگل">
+  طبق گزارش گوگل (نقل از 9to5Google): سرعت ۲.۵ برابری نسبت به ۳.۸ Flash در
+  حالت پیش‌فرض؛ شرکای اولیه ۲ تا ۲.۸ برابر سرعت و ۱۲ تا ۲۳ درصد کاهش مصرف
+  توکن گزارش کرده‌اند؛ کاهش «ادعاهای جعلی» بیش از ۵ برابر؛ رتبه پنجم در
+  Agent Arena برای وظایف چندمرحله‌ای؛ و در شاخص‌های تخصصی‌تر مانند
+  Vals Tax Agent Bench (۵۲.۳٪، رتبه اول) و HLE-Diamond (۵۸.۸٪) برتر از
+  هم‌رده‌های خودش ظاهر شده است.
+</Callout>
+
+<Callout type="analysis" title="نکته‌ی تحلیلی">
+  تمام ارقام بالا از بنچمارک‌های داخلی گوگل یا شاخص‌های شخص ثالثی مانند
+  Artificial Analysis گرفته شده‌اند که گوگل آن‌ها را گزارش کرده؛ هیچ‌کدام
+  توسط این مطلب یا یک آزمایشگاه کاملاً مستقل بازتولید نشده‌اند. همچنین حذف
+  برند «Flash» می‌تواند صرفاً یک تصمیم بازاریابی باشد، نه لزوماً نشانه‌ی
+  تفاوت معماری بنیادین با نسل قبل.
+</Callout>
+
+## چه زمانی/برای چه کسی کاربرد دارد؟
+
+Hydrogen برای تیم‌هایی مناسب است که حجم بالایی از درخواست‌های Agentic یا
+کدنویسی‌های کوچک و پرتکرار دارند و به دنبال کاهش هزینه و تأخیر بدون افت
+محسوس کیفیت‌اند — به‌خصوص در جریان‌های کاری که می‌توانند بخشی از کار را به
+مدل سریع‌تر واگذار کنند (مثل قابلیت تازه‌ی Orchestrator در Google Antigravity
+که در آن Carbon می‌تواند گام‌های روتین را به Hydrogen بسپارد). برای وظایفی
+که به عمیق‌ترین سطح استدلال یا تحقیق چندمرحله‌ای طولانی نیاز دارند، Carbon
+همچنان گزینه‌ی مناسب‌تری است.
