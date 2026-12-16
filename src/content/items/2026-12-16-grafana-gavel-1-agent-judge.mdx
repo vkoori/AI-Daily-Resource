@@ -1,0 +1,108 @@
+---
+title: "Gavel-1: مدل‌های «داور» Grafana برای ارزیابی خودکار اینکه Agent واقعاً کار درخواست‌شده را انجام داده یا نه"
+date: 2026-12-16
+originalDate: 2026-12-10
+source: "Grafana Labs"
+url: "https://grafana.com/blog/introducing-gavel-1/"
+category: "evaluation-production"
+kind: "tool"
+verified: true
+tags: ["llm-as-judge", "agent-observability", "evaluation", "open-weight", "apache-2.0"]
+summary: >
+  Grafana Labs خانواده‌ای از مدل‌های کوچک «تصمیم‌گیر» به نام Gavel-1 منتشر کرد
+  که فقط یک کار انجام می‌دهند: خواندن گفت‌وگوی یک Agent با کاربر و تصمیم‌گیری
+  دربارهٔ اینکه آیا Agent واقعاً خواستهٔ کاربر را برآورده کرده یا نه (Fail/
+  Partial/Pass) — بدون نیاز به استدلال گام‌به‌گام. طبق بنچمارک داخلی خودِ
+  Grafana، نسخهٔ اصلی این مدل با حدود یک‌چهارم هزینهٔ Claude Haiku 5.5 دقتی
+  به‌مراتب بالاتر از آن ثبت کرده است؛ دو نسخهٔ کوچک‌تر (Flash و Nano) هم با
+  مجوز Apache 2.0 آزاد شده‌اند.
+---
+
+import KeyFacts from '../../components/content/KeyFacts.astro';
+import ProcessSteps from '../../components/content/ProcessSteps.astro';
+import ComparisonTable from '../../components/content/ComparisonTable.astro';
+import StatBars from '../../components/content/StatBars.astro';
+import Callout from '../../components/content/Callout.astro';
+
+## این موضوع چیست و چه مشکلی را حل می‌کند؟
+
+با گسترش استفاده از Agentهای AI در محصولات واقعی، یک سؤال عملیاتی تکراری
+مطرح می‌شود: چطور بفهمیم Agent واقعاً کاری را که کاربر خواسته انجام داده؟
+روش رایج امروز این است که یک مدل زبانی بزرگ (مثلاً Claude Haiku) را به‌عنوان
+«داور» (LLM-as-Judge) به کار بگیرند تا نشست‌های Agent را بخواند و نمره بدهد —
+روشی که هم کند است و هم پرهزینه، چون مدل عمومی معمولاً پیش از نمره دادن
+استدلال طولانی تولید می‌کند. Grafana Labs در ۱۰ دسامبر ۲۰۲۶ خانوادهٔ
+**Gavel-1** را معرفی کرد: مدل‌های تخصصی و کوچکی که فقط یک سؤال را پاسخ
+می‌دهند — «آیا Agent خواستهٔ کاربر را انجام داد؟» — و مستقیماً احتمال سه برچسب
+Fail، Partial و Pass را برمی‌گردانند، بدون زنجیرهٔ استدلال.
+
+<KeyFacts
+  facts={[
+    { label: "هدف", value: "داوری خودکار نشست‌های Agent در Grafana Agent Observability" },
+    { label: "تاریخ انتشار", value: "۱۰ دسامبر ۲۰۲۶" },
+    { label: "نسخه اصلی Gavel-1", value: "فقط Private Preview در Grafana Cloud (نیاز به تماس با تیم فروش)" },
+    { label: "Gavel-1 Flash", value: "~۵ میلیارد پارامتر، وزن باز، Apache 2.0 (پایه: Decider Flash 1.3)" },
+    { label: "Gavel-1 Nano", value: "~۲ میلیارد پارامتر، وزن باز، Apache 2.0 (پایه: d3-nano)" },
+    { label: "روش آموزش", value: "Fine-tune با LoRA (کمتر از ۲٪ وزن‌ها) روی ۴۵۵ نشست مصنوعی از ۸۱ وظیفه" },
+  ]}
+/>
+
+## چگونه کار می‌کند
+
+<ProcessSteps
+  title="از نشست Agent تا برچسب Fail/Partial/Pass"
+  steps={[
+    { title: "ورودی: گفت‌وگوی کامل Agent", body: "Gavel-1 کل تاریخچهٔ یک نشست Agent (درخواست کاربر، اقدام‌های Agent، ابزارهای فراخوانی‌شده، پاسخ نهایی) را می‌خواند." },
+    { title: "خروجی مستقیم، بدون استدلال", body: "به‌جای تولید متن توضیحی، مدل مستقیماً احتمال سه برچسب را برمی‌گرداند؛ همین طراحی سرعت و هزینه را به‌شدت کاهش می‌دهد." },
+    { title: "آستانه و مسیر بازبینی انسانی", body: "تیم‌ها یک آستانهٔ احتمال تعیین می‌کنند؛ نشست‌هایی که زیر آستانه قرار بگیرند به بازبینی انسانی ارجاع داده می‌شوند." },
+    { title: "استقرار: Cloud یا Self-hosted", body: "نسخهٔ اصلی فقط در Grafana Cloud (Private Preview) قابل‌استفاده است؛ Flash و Nano را می‌توان با vLLM یا سرورهای مشابه به‌صورت محلی اجرا و نتیجه را به Agent Observability یا از طریق MCP Server ارسال کرد." },
+  ]}
+/>
+
+## نتایج: دقت بالاتر، هزینه و تأخیر پایین‌تر از Haiku 5.5
+
+<StatBars
+  metric="امتیاز JudgeBench (بنچمارک داخلی Grafana، ۵۳۸ نشست از ۹۴ وظیفه دیده‌نشده)"
+  series={[
+    { label: "Gavel-1", value: 88.2, highlight: true },
+    { label: "Claude Haiku 5.5 (به‌عنوان Judge عمومی)", value: 66.0 },
+    { label: "Decider 1.3 (مدل پایه، پیش از Fine-tune)", value: 73.8 },
+  ]}
+  note="عدد ۱۰۰ یعنی داوری کامل، ۰ معادل حدس تصادفی. منبع: پست رسمی Grafana Labs؛ به‌صراحت اعلام شده قابل بازتولید مستقل نیست."
+/>
+
+<ComparisonTable
+  caption="هزینه و تأخیر داوری هر نشست (ادعای Grafana؛ به‌صراحت «قیمت رسمی Grafana Cloud نیست»)"
+  headers={["مدل", "هزینه هر ۱۰۰۰ نشست", "زمان داوری هر نشست"]}
+  rows={[
+    ["Gavel-1", "~۱/۴ هزینهٔ Haiku 5.5", "~۱.۱ ثانیه"],
+    ["Claude Haiku 5.5", "~۱.۷۷ دلار", "~۴.۵ ثانیه"],
+    ["Gavel-1 Flash (خودمیزبانی)", "در حد ~۴٪ هزینهٔ Haiku 5.5", "—"],
+  ]}
+/>
+
+<Callout type="fact" title="عملکرد نسخه‌های سبک‌تر">
+  طبق پست رسمی، Gavel-1 Flash در سطح Haiku 5.5 (در محدودهٔ نوسان آماری تست)
+  عمل می‌کند با تنها حدود ۴٪ هزینه. نقطهٔ سربه‌سر خودمیزبانی (یک GPU در برابر
+  هزینهٔ API) طبق محاسبهٔ Grafana حدود ۳.۳ میلیون نشست در ماه است.
+</Callout>
+
+<Callout type="caution" title="محدودیت‌های صریحاً پذیرفته‌شده">
+  خودِ پست Grafana سه محدودیت را اعلام می‌کند: JudgeBench «مجموعه‌ای محدود از
+  وظایف ساختگی» است، احتمال‌های خروجی «کاملاً Calibrate نشده‌اند»، و برچسب‌ها
+  می‌توانند اشتباه باشند. همچنین Gavel-1 Nano طبق گزارش خودِ Grafana «۴۵٪ از
+  نشست‌های بد را هم Pass می‌دهد» و هنوز به‌عنوان مدل تصمیم‌گیر قابل‌اتکا شناخته
+  نمی‌شود — یعنی برای تصمیم‌های حساس نباید روی Nano تکیه کرد.
+</Callout>
+
+## چه زمانی و برای چه کسی کاربرد دارد؟
+
+این مدل‌ها برای تیم‌هایی طراحی شده‌اند که Agentهای AI را در تولید اجرا
+می‌کنند و نیاز به یک لایهٔ ارزیابی آنلاین و مقیاس‌پذیر دارند — چیزی میان
+قوانین ساده (Regex/Heuristic) که دقت کافی ندارند، و داوری با یک مدل زبانی
+بزرگ که گران و کند است. برای تیم‌هایی که از پیش در اکوسیستم Grafana Agent
+Observability کار می‌کنند، Gavel-1 (در Private Preview) مسیر مستقیم است؛ برای
+بقیه، Flash و Nano با مجوز Apache 2.0 و پشتیبانی vLLM گزینه‌ای مستقل از
+Grafana Cloud و قابل‌خودمیزبانی فراهم می‌کنند. با این حال، به دلیل محدودیت‌های
+یادشده در JudgeBench، استفاده از این مدل‌ها برای تصمیم‌های کاملاً خودکار و
+بدون هیچ مسیر بازبینی انسانی توصیه نمی‌شود.

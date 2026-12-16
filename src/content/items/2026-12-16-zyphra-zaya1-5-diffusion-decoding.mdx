@@ -1,0 +1,106 @@
+---
+title: "ZAYA1.5-8B-Diffusion: وقتی مدل زبانی هم‌زمان خودش Draft Model و Target Model خودش می‌شود"
+date: 2026-12-16
+originalDate: 2026-12-11
+source: "Zyphra (گزارش‌شده توسط MarkTechPost)"
+url: "https://www.marktechpost.com/2026/12/11/zyphra-zaya1-5-8b-diffusion-release/"
+category: "ai-coding-dev-tools"
+kind: "tool"
+verified: true
+tags: ["diffusion-llm", "speculative-decoding", "agentic-coding", "vllm", "open-weight", "apache-2.0"]
+summary: >
+  شرکت Zyphra مدل متن‌باز ZAYA1.5-8B-Diffusion را منتشر کرد: یک مدل زبانی
+  Mixture-of-Experts با روشی تازه به نام «Self-Speculative Diffusion Decoding»
+  که نقش مدل کوچک پیش‌نویس‌نویس (Draft Model) و مدل اصلی تأییدکننده (Target
+  Model) را در یک شبکهٔ واحد ادغام می‌کند. طبق اعداد خودِ Zyphra، این روش در
+  حالت یک درخواست هم‌زمان تا ۲.۱ برابر سریع‌تر از Decoding معمول Autoregressive
+  عمل می‌کند — مزیتی که مشخصاً برای حلقه‌های کاری Agent کدنویسی طراحی شده است.
+---
+
+import KeyFacts from '../../components/content/KeyFacts.astro';
+import ProcessSteps from '../../components/content/ProcessSteps.astro';
+import ComparisonTable from '../../components/content/ComparisonTable.astro';
+import StatBars from '../../components/content/StatBars.astro';
+import Callout from '../../components/content/Callout.astro';
+
+## این موضوع چیست و چه مشکلی را حل می‌کند؟
+
+روش رایج برای سریع‌تر کردن تولید متن مدل‌های زبانی، Speculative Decoding است:
+یک مدل کوچک و سریع چند توکن را حدس می‌زند (Draft) و مدل بزرگ و دقیق آن‌ها را
+یک‌جا تأیید می‌کند (Verify). مشکل این روش این است که نگه‌داشتن و هماهنگ‌کردن دو
+مدل جداگانه در سرویس‌دهی پیچیدگی عملیاتی اضافه می‌کند. Zyphra در ۱۱ دسامبر
+۲۰۲۶ مدل **ZAYA1.5-8B-Diffusion** را منتشر کرد که این دو نقش را در یک شبکهٔ
+واحد ادغام می‌کند — روشی که خودشان «Self-Speculative Diffusion Decoding» نام
+گذاشته‌اند. این مدل به‌طور مشخص برای کدنویسی Repo-level و نشست‌های Agent
+تنظیم شده، جایی که سرعت پاسخ‌دهی مستقیماً روی تجربهٔ کار اثر می‌گذارد.
+
+<KeyFacts
+  facts={[
+    { label: "پارامتر کل / فعال", value: "۸.۸ میلیارد کل / ۱.۳ میلیارد فعال (MoE، ۴۰ لایه، ۱۶ Expert در هر لایه، Top-1 Routing)" },
+    { label: "پنجره Context", value: "۱۳۱,۰۷۲ توکن" },
+    { label: "مجوز", value: "Apache 2.0 (وزن‌ها روی Hugging Face)" },
+    { label: "پایه", value: "ادامهٔ آموزش روی Checkpoint پایهٔ ZAYA1-8B" },
+    { label: "پشتیبانی استقرار", value: "vLLM از روز اول (Image رسمی Docker)، GGUF برای llama.cpp/Ollama/LM Studio" },
+    { label: "سخت‌افزار تست سرعت", value: "یک GPU از نوع NVIDIA B200، دقت FP8" },
+  ]}
+/>
+
+## چگونه کار می‌کند
+
+<ProcessSteps
+  title="مکانیزم Self-Speculative Diffusion Decoding"
+  steps={[
+    { title: "یک پاس Forward، دو ناحیه هم‌زمان", body: "هر پاس شبکه هم‌زمان دو بخش را پردازش می‌کند: یک توکن لنگر (Anchor) به‌همراه ۷ توکن پیش‌نویسِ دور قبل که به‌صورت Causal تأیید می‌شوند، و یک «بوم» ۱۶ توکن Mask‌شده که با یک گام Diffusion ماسک‌دار پُر می‌شود." },
+    { title: "تولید پیش‌نویس بعدی با Diffusion", body: "همان بوم پُرشده، پیش‌نویس دور بعدی را فراهم می‌کند — یعنی خودِ مدل، بدون نیاز به شبکهٔ کوچک جداگانه، نقش Draft Model را هم بازی می‌کند." },
+    { title: "تصحیح با یک سر Markov کوچک", body: "یک سر کوچک الهام‌گرفته از DSpark، منطق پیش‌نویس را تصحیح می‌کند تا توزیع خروجی نهایی با Decoding استاندارد Autoregressive یکسان بماند (طبق ادعای Zyphra)." },
+    { title: "پذیرش جزئی پیش‌نویس‌ها", body: "به‌طور میانگین از هر ۷ توکن پیشنهادی، ۲.۲ توکن پذیرفته می‌شود؛ یعنی هر پاس شبکه در عمل حدود ۳.۲ توکن را قطعی می‌کند، نه فقط ۱ توکن مثل Decoding معمولی." },
+  ]}
+/>
+
+## نتایج: سریع‌تر در بار کم، اما مزیت در تراکم بالا کم‌رنگ می‌شود
+
+<StatBars
+  metric="توکن در ثانیه (یک GPU، B200، FP8، یک درخواست هم‌زمان)"
+  series={[
+    { label: "ZAYA1.5-8B-Diffusion", value: 1215, highlight: true },
+    { label: "همان مدل با Decoding معمول Autoregressive", value: 579 },
+  ]}
+  note="نسبت گزارش‌شده ۲.۱ برابر؛ ارقام از آزمایش داخلی Zyphra روی ۴۷۸ درخواست تا ۳۲ هزار توکن، تأییدنشده توسط شخص ثالث."
+/>
+
+<Callout type="caution" title="مزیت سرعت در بار سنگین کاهش می‌یابد">
+  طبق اعداد خودِ Zyphra، نسبت سرعت با افزایش هم‌زمانی درخواست‌ها کاهش می‌یابد:
+  در ۴ تا ۶۴ درخواست هم‌زمان حدود ۱.۷ تا ۱.۸ برابر، و در ۱۲۸ درخواست هم‌زمان
+  فقط ۱.۴ برابر سریع‌تر از Autoregressive. یعنی بیشترین سود این روش برای
+  مصرف تک‌کاربره یا بار کم است، نه سرویس‌دهی انبوه هم‌زمان.
+</Callout>
+
+<ComparisonTable
+  caption="بخشی از بنچمارک‌های کدنویسی/Agentic (ارقام خودِ Zyphra، استدلال فعال، گزارش‌شده توسط MarkTechPost)"
+  headers={["Benchmark", "ZAYA1.5-8B-Diffusion", "Qwen3.5-4B", "Ling-3.0-Tiny (۷.۹B/۱.۳B)"]}
+  rows={[
+    ["SWE-bench Verified", "۶۱.۱٪", "—", "—"],
+    ["Terminal-Bench 2.1", "۲۷.۷٪", "۱۷.۵٪", "۲۷.۷٪"],
+    ["LiveCodeBench v6", "۷۷.۳٪", "—", "—"],
+    ["AA-LCR", "۵۷.۷٪ (ضعیف‌ترین نتیجه)", "۶۴.۰٪", "۶۰.۵٪"],
+  ]}
+/>
+
+<Callout type="analysis" title="محدودیت‌های پذیرفته‌شده در گزارش">
+  این مدل در SWE-bench Pro v2 (۵۸.۳٪) و AA-LCR عملکرد ضعیف‌تری نسبت به برخی
+  رقبای هم‌رده (مثلاً Laguna XS 2.1 با ۷۷.۴٪ در SWE-bench Pro v2) دارد. همهٔ
+  اعداد بنچمارک، نتایج خودِ Zyphra هستند و با روش‌های سنجش خودشان به‌دست
+  آمده‌اند، نه یک ارزیابی مستقل بیرونی؛ حجم Token آموزشی و سخت‌افزار استفاده‌شده
+  برای آموزش هم افشا نشده است.
+</Callout>
+
+## چه زمانی و برای چه کسی کاربرد دارد؟
+
+این مدل برای تیم‌هایی که Agent کدنویسی خودشان را سرویس‌دهی می‌کنند و به دنبال
+کاهش تأخیر حلقهٔ Agent هستند — بدون پیچیدگی نگه‌داری یک مدل Draft جداگانه —
+گزینهٔ قابل‌بررسی است، به‌خصوص در بار کاری کم تا متوسط (مثلاً یک یا چند
+توسعه‌دهنده هم‌زمان). با Image رسمی Docker برای vLLM و فرمت‌های GGUF برای
+اجرای محلی (llama.cpp، Ollama، LM Studio)، شروع به کار نسبتاً ساده است. اما
+برای سرویس‌هایی با صدها درخواست هم‌زمان، مزیت سرعت به‌مراتب کمتر از ادعای
+اصلی ۲.۱ برابر خواهد بود، و باید عملکرد واقعی روی بار مشخص خودِ تیم سنجیده
+شود.
